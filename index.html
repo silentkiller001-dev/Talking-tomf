@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talking Kitten</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body { margin: 0; background: #fff9c4; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: 'Comic Sans MS', cursive, sans-serif; }
+        #kitten { font-size: 150px; transition: 0.1s; user-select: none; }
+        .talking { transform: scale(1.1) translateY(-10px); }
+        #status { margin-top: 20px; color: #f57f17; font-weight: bold; font-size: 1.2rem; }
+        .btn { padding: 15px 40px; font-size: 20px; border-radius: 50px; border: none; background: #ff9800; color: white; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <div id="kitten">🐱</div>
+    <p id="status">Kitten is waiting...</p>
+    <button id="startBtn" class="btn">Start Talking</button>
+
+    <script>
+        const btn = document.getElementById('startBtn');
+        const kitten = document.getElementById('kitten');
+        const status = document.getElementById('status');
+
+        btn.onclick = async () => {
+            // Start the Tone.js audio context
+            await Tone.start();
+            status.innerText = "Listening...";
+            btn.style.display = "none";
+
+            // 1. Create a Pitch Shifter (higher pitch = kitten voice)
+            // '8' shifts the voice up 8 semitones
+            const pitchShift = new Tone.PitchShift(8).toDestination();
+
+            // 2. Connect Microphone to the Pitch Shifter
+            const mic = new Tone.UserMedia();
+
+            mic.open().then(() => {
+                // Connect mic -> Pitch Shifter -> Speakers
+                mic.connect(pitchShift);
+                
+                // 3. Setup Meter for Animation
+                const meter = new Tone.Meter();
+                mic.connect(meter);
+
+                function animate() {
+                    const level = meter.getValue();
+                    // level is in dB, usually -Infinity to 0
+                    if (level > -30) { // If sound is louder than -30dB
+                        kitten.innerText = "😺";
+                        kitten.classList.add('talking');
+                    } else {
+                        kitten.innerText = "🐱";
+                        kitten.classList.remove('talking');
+                    }
+                    requestAnimationFrame(animate);
+                }
+                animate();
+            }).catch(e => {
+                status.innerHTML = "<span style='color:red'>Mic blocked! Use HTTPS or localhost.</span>";
+                console.log(e);
+            });
+        };
+    </script>
+</body>
+</html>
